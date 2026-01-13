@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- 🆕 ФОРМА ДОБАВЛЕНИЯ -->
+<div class="bg-white p-8 rounded-xl shadow-lg mb-8">
+    <h2 class="text-2xl font-bold mb-6 text-gray-800">➕ Новая транзакция</h2>
+    
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Сумма</label>
+                {{ form.amount }}
+                {{ form.currency }}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Тип</label>
+                {{ form.type }}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
+                {{ form.category }}
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Дата</label>
+                {{ form.date }}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Описание</label>
+                {{ form.description }}
+            </div>
+        </div>
+        <button type="submit" class="w-full md:w-auto bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-medium transition-all duration-200">
+            ➕ Добавить транзакцию
+        </button>
+    </form>
+</div>
+
+<!-- 📊 СТАТИСТИКА -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h2 class="text-xl font-bold text-green-600 mb-2">💵 Доходы</h2>
+        <p class="text-3xl font-bold">${{ total_income|floatformat:0 }}</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h2 class="text-xl font-bold text-red-600 mb-2">💸 Расходы</h2>
+        <p class="text-3xl font-bold">${{ total_expense|floatformat:0 }}</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h2 class="text-xl font-bold text-gray-900 mb-2">⚖️ Баланс</h2>
+        <p class="text-3xl font-bold {% if balance >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+            ${{ balance|floatformat:0 }}
+        </p>
+    </div>
+</div>
+
+<!-- 📋 ТРАНЗАКЦИИ + БЮДЖЕТЫ -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h3 class="text-xl font-bold mb-4 text-gray-800">📋 Последние транзакции</h3>
+        <div class="space-y-3 max-h-96 overflow-y-auto">
+            {% for t in recent_transactions %}
+            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div>
+                    <div class="font-medium text-gray-900">{{ t.category.name }}</div>
+                    <div class="text-sm text-gray-500">{{ t.description|default:"—" }}</div>
+                </div>
+                <div class="text-right">
+                    <div class="{% if t.type == 'income' %}text-green-600 font-bold{% else %}text-red-600 font-bold{% endif %}">
+                        {{ t.amount }} {{ t.currency }}
+                    </div>
+                    <div class="text-sm text-gray-500">{{ t.date }}</div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-gray-500 text-center py-8">Нет транзакций. Добавьте первую!</p>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="bg-white p-6 rounded-xl shadow-lg">
+        <h3 class="text-xl font-bold mb-4 text-gray-800">💰 Бюджеты</h3>
+        {% for budget in budgets %}
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-medium">{{ budget.category.name }}</span>
+                <span class="font-bold text-lg">
+                    {{ budget.remaining|floatformat:0 }} / {{ budget.amount|floatformat:0 }}
+                </span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-300" 
+                     style="width: {{ budget.progress }}%"></div>
+            </div>
+            <div class="text-sm text-gray-500 mt-1">{{ budget.progress|floatformat:0 }}%</div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 text-center py-8">Нет бюджетов. Создайте в админке!</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 📥 ЭКСПОРТ -->
+<div class="mt-8 text-center">
+    <a href="{% url 'export_csv' %}" 
+       class="inline-flex items-center bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 font-medium transition-all duration-200">
+        📥 Скачать CSV отчёт
+    </a>
+</div>
+
+{% endblock %}
